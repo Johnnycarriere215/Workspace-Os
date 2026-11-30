@@ -43,7 +43,7 @@ namespace WorkspaceOS.Core.Config
 
     public class AppearanceConfig
     {
-        // Defaults are the Omarchy "Gold Rush" palette. Every Omarchy theme
+        // Defaults are the Omarchy "Kanagawa" palette. Every Omarchy theme
         // maps onto these same slots, so cycling a theme only rewrites them.
         public string BarBackground { get; set; } = "#FF121212";
 
@@ -68,7 +68,7 @@ namespace WorkspaceOS.Core.Config
         public int BarHeight { get; set; } = 32;
         public string Theme { get; set; } = "Dark";
         /// <summary>Active Omarchy theme name; drives bar, tiler and taskbar preset.</summary>
-        public string BarTheme { get; set; } = "Gold Rush";
+        public string BarTheme { get; set; } = "Kanagawa";
         public int BarThemeVersion { get; set; } = 5;   // 5 = Omarchy palette system
     }
 
