@@ -1193,7 +1193,7 @@ namespace WorkspaceOS.UI
 
             BarPanel.Children.Add(Section("MODULES FOR THE FULL, FIT, DOCK AND NOTCH FORMS (comma separated, in order)"));
             BarPanel.Children.Add(Label("CPU, RAM, GPU, Disk, Temp, Net, NetUp, NetDown, Battery, Volume, Brightness, Power, Bluetooth, Quick, Status, Update"));
-            _modulesBox = Field(BarPanel, "Modules", string.Join(", ", bar.Modules), 470);
+            _modulesBox = Field(BarPanel, "Modules", string.Join(", ", BarModules.Canonicalize(bar.Modules)), 470);
             Hint(BarPanel,
                 "A module with no sensor on this machine is skipped rather than drawn empty: no battery, no BAT chip. " +
                 "Net is the interface name with both rates in its tooltip; NetUp and NetDown are the bare arrows.");
@@ -1441,7 +1441,9 @@ namespace WorkspaceOS.UI
                 cfg.Hotkeys.Bindings[kv.Key] = kv.Value.Text.Trim();
 
             // bar
-            cfg.Bar.Modules = _modulesBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            // Store the canonical token casing, so "cpu, gpu" reads back as
+            // "CPU, GPU" and the config never holds a spelling the bar ignores.
+            cfg.Bar.Modules = BarModules.Canonicalize(_modulesBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             if (int.TryParse(_barRefreshBox.Text.Trim(), out int br) && br >= 250) cfg.Bar.RefreshMs = br;
             if (int.TryParse(_monitorRefreshBox.Text.Trim(), out int mr) && mr >= 250) cfg.Monitor.RefreshMs = mr;
             cfg.Bar.ShowSeconds = _secondsCheck.IsChecked == true;

@@ -1009,14 +1009,17 @@ namespace WorkspaceOS.UI
             else
             {
                 if (section == "left") return new List<string>();
-                modules = App.Configs.Config.Bar.Modules.ToList();
+                // Matching is case-insensitive: "gpu" typed by hand is the GPU
+                // chip, and the list is canonicalised so every later comparison
+                // (chips, visuals, tooltips) sees the same spelling.
+                modules = BarModules.Canonicalize(App.Configs.Config.Bar.Modules);
             }
 
             if (!_compact) return modules;
 
             var priority = section == "left"
-                ? new[] { "Volume", "CPU", "RAM", "GPU", "Bluetooth", "Status" }
-                : new[] { "Net", "Battery", "GPU", "Quick", "Bluetooth", "Power", "Brightness", "Disk", "Temp" };
+                ? new[] { "Volume", "CPU", "RAM", "Bluetooth", "Status" }
+                : new[] { "Net", "Battery", "Quick", "Bluetooth", "Power", "Brightness", "GPU", "Disk", "Temp" };
             var keep = priority.Take(section == "left" ? 3 : 6).ToHashSet(StringComparer.OrdinalIgnoreCase);
             // A widget placed by hand outranks the heuristic: the user said where
             // it goes, so a narrow bar trims something else instead of dropping it.
@@ -1453,6 +1456,7 @@ namespace WorkspaceOS.UI
             target = 0;
             format = null;
 
+            module = BarModules.Canonical(module);
             switch (module)
             {
                 case "CPU":
@@ -1760,15 +1764,8 @@ namespace WorkspaceOS.UI
             var font = UiTheme.ResolveFont(a.FontFamily);
             MenuHost.Children.Clear();
 
-            MenuHost.Children.Add(MenuHeading("BAR FORM", font, a, () =>
-            {
-                // "next ›" must cycle the way the theme heading does, not jump to
-                // Full from every form.
-                var order = new[] { "Shibumi", "Full", "Fit", "Dock", "Notch" };
-                int i = Array.FindIndex(order, p => string.Equals(cfg.Bar.Profile, p, StringComparison.OrdinalIgnoreCase));
-                App.SetBarProfile(order[(i + 1) % order.Length]);
-                BuildMenu();
-            }));
+            MenuHost.Children.Add(MenuHeading("BAR FORM", font, a, () => App.SetBarProfile("Full")));
+
             var forms = new WrapPanel { Margin = new Thickness(0, 2, 0, 8) };
             // Shibumi first: it is the default form and the one this port is about.
             foreach (var profile in new[] { "Shibumi", "Full", "Fit", "Dock", "Notch" })

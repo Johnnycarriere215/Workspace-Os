@@ -258,7 +258,8 @@ widgets are the plugin suite's and `Bar.Shibumi.Sections` places them. Either wa
 a module the machine has no sensor for is skipped instead of drawn empty. The
 tokens are `CPU`, `RAM`, `GPU`, `Disk`, `Temp`, `Net`, `NetUp`, `NetDown`,
 `Battery`, `Volume`, `Brightness`, `Power`, `Bluetooth`, `Quick`, `Status`,
-`Update`.
+`Update`. Token matching ignores case, so `"gpu"` draws the GPU chip; saving from
+Settings rewrites the list in the canonical spelling above.
 
 A bar narrower than 1700 DIP (a 1920 px screen at 125% scaling) keeps only the
 headline widgets, but a widget placed by hand on the Shibumi page always keeps
