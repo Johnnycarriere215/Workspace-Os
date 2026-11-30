@@ -97,7 +97,7 @@ namespace WorkspaceOSSetup
                     "• Focus follows the mouse after a short hover, immediately after a workspace switch\r\n" +
                     "• Workspaces with real Win+1..9 hotkeys (AutoHotkey-powered)\r\n" +
                     "• Windows 10 + every Windows 11 build supported (24H2 included)\r\n" +
-                    "• Themeable top bar, focus mode, launcher and clipboard manager\r\n" +
+                    "• Themeable top bar, launcher and clipboard manager\r\n" +
                     "• Move a window across monitors with Win+Shift+Arrow\r\n" +
                     "• Win+Space opens the Start menu; Alt+Space opens the launcher\r\n" +
                     "• Win+S toggles the scratchpad; Ctrl+Win+S stashes the focused window\r\n\r\n" +

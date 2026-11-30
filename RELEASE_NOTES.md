@@ -1,42 +1,46 @@
-# WorkspaceOS 5.2.5 — install-from-source that actually survives a new PC
+# WorkspaceOS 5.2.6 — GPU on the bar, honest Settings, Focus Mode removed
 
-This release is about the one-line source install. On a clean Windows machine it
-failed in four separate places; each one is fixed in `tools/install-from-source.ps1`
-and `build.ps1`, which is exactly what the one-line command fetches from `main`.
-The app itself is unchanged from 5.2.4.
+A small release: the GPU reading is back on the bar and stays put on a narrow one,
+the Top Bar settings finally describe what the bar actually does, and the separate
+Focus Mode is gone.
 
-## Fixed in the from-source install
+## GPU on the bar
 
-- **No NuGet package source.** A per-user .NET SDK installed by `dotnet-install`
-  can arrive with no package source at all, so restore failed with `NU1100` even
-  though nuget.org was reachable. The script now checks `dotnet nuget list source`
-  and adds `https://api.nuget.org/v3/index.json` itself before building.
-- **git's own progress output aborted the build.** Under
-  `$ErrorActionPreference = 'Stop'`, PowerShell 5.1 turns a native command's
-  stderr into a terminating error, and `git clone`/`git pull` report progress
-  there — the script died before compiling anything. Both calls now run under
-  `Continue`, are judged only by exit code, and use `--quiet` so no red
-  `NativeCommandError` text appears mid-install.
-- **The AutoHotkey download 404'd.** The URL tried first
-  (`autohotkey.com/download/2.0.27/…`) does not exist; GitHub's release zip is now
-  tried first, so the bundled runtime actually arrives.
-- **Test packages missing no longer kills the build.** If the test project cannot
-  restore its packages, `build.ps1` warns and continues to publish the app. A real
-  test failure still fails the build.
-- **Start at login is part of the install.** The script registers the delayed
-  `WorkspaceOS Startup` logon task itself, beside the Run key, so a pasted
-  one-liner needs no shell quoting of its own — and the app is single-instance, so
-  the two never fight.
-- **The script no longer calls `exit`.** It is pasted into a live PowerShell
-  window; `exit` would have closed that window. Failures now `throw` instead.
+- The bar draws a **GPU** chip beside memory and CPU, with the same eased digits
+  and progress underline as the other readings (the full load, VRAM and
+  temperature panel is still a click away).
+- **A narrow bar no longer swallows it.** Bars under 1700 DIP — a 1920 px screen at
+  125% is 1536 — trimmed their widget list, so a widget moved to the left island
+  disappeared. GPU is now in the compact set, and any pill the user places by hand
+  keeps its side even when the bar trims everything else.
+- The left island reads in a fixed order — status, memory, CPU, GPU, volume, AI
+  usage — so a pill moved there lands where it reads instead of at the tail.
 
-## Unchanged from 5.2.4
+## Settings
 
-- Bar dropdowns dismiss on a click anywhere else, and the owning pill still
-  toggles normally.
-- The update notice leads with the release's `Setup.exe` download; the from-source
-  command is the labelled fallback.
-- Sheet metric refresh stays on background priority and skips ticks while hidden.
+- The **Top Bar** tab now matches the bar: which forms exist, that the module list
+  is the right dock of Full / Fit / Dock / Notch (Shibumi takes its widgets from the
+  plugin page), the complete module token list, the rule that a module without a
+  sensor is skipped rather than drawn empty, and what a narrow bar keeps.
+- New **24-hour clock** toggle beside "Show seconds"; it applies on Save, no
+  restart.
+- The Shibumi tab now describes the island layout the bar actually ships.
+
+## Focus Mode removed
+
+- The standalone Focus Mode — its window, service, settings tab, config section and
+  the `Win+F1` binding it took — is gone. The bar, workspaces and hotkeys are
+  otherwise unchanged.
+- On first launch the stale `FocusMode` binding is removed from your hotkey list
+  (and the log says so), so `Win+F1` is free to bind again.
+
+## Smaller
+
+- GPU engine counters are cached and reused per sample instead of being rebuilt
+  every tick, dead counters are disposed, and VRAM is still read when no 3D engine
+  is active.
+- The bar menu's **BAR FORM** "next ›" cycles Shibumi → Full → Fit → Dock → Notch
+  instead of jumping straight to Full.
 
 ## Installing
 

@@ -19,7 +19,6 @@ namespace WorkspaceOS.Core.Config
         public HotkeyConfig Hotkeys { get; set; } = new();
         public BarConfig Bar { get; set; } = new();
         public MonitorConfig Monitor { get; set; } = new();
-        public FocusConfig Focus { get; set; } = new();
         public AutomationConfig Automation { get; set; } = new();
         public TaskbarConfig Taskbar { get; set; } = new();
         // Retained for the separate Linux daemon. Windows nulls this on load
@@ -202,7 +201,6 @@ namespace WorkspaceOS.Core.Config
             ["RestoreWindow"] = "Win+Shift+M",
             ["CenterWindow"] = "Win+C",
             ["FullscreenWindow"] = "Win+F",
-            ["FocusMode"] = "Win+F1",
             // Win+Space keeps the desktop's own behaviour: it opens the Start
             // menu through the generated AutoHotkey script. The command palette
             // lives on Alt+Space, which the shell does not own.
@@ -367,10 +365,4 @@ namespace WorkspaceOS.Core.Config
         public int ProcessCount { get; set; } = 12;
     }
 
-    public class FocusConfig
-    {
-        public List<int> PresetMinutes { get; set; } = new() { 15, 25, 45, 60 };
-        public List<string> BlockedApps { get; set; } = new() { "discord.exe" };
-        public int LastDurationMinutes { get; set; } = 25;
-    }
 }

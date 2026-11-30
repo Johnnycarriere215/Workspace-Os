@@ -47,7 +47,11 @@ namespace WorkspaceOS.Core.Metrics
     {
         private PerformanceCounter _cpu;
         private PerformanceCounter _diskRead, _diskWrite;
-        private List<PerformanceCounter> _gpuCounters;
+        private PerformanceCounterCategory _gpuEngineCategory, _gpuMemoryCategory;
+        private readonly Dictionary<string, PerformanceCounter> _gpuEngines = new(StringComparer.OrdinalIgnoreCase);
+        private List<PerformanceCounter> _vramCounters;
+        private bool _gpuReady;
+        private DateTime _lastVramRefresh = DateTime.MinValue;
         private DateTime _lastGpuRefresh = DateTime.MinValue;
         private DateTime _lastTempRefresh = DateTime.MinValue;
         private float _cachedGpu = -1, _cachedCpuTemp = -1, _cachedGpuTemp = -1, _cachedVram = -1;
@@ -211,34 +215,80 @@ namespace WorkspaceOS.Core.Metrics
         {
             try
             {
-                if (_gpuCounters == null)
-                {
-                    var cat = new PerformanceCounterCategory("GPU Engine");
-                    _gpuCounters = cat.GetInstanceNames()
-                        .Where(n => n.Contains("engtype_3D"))
-                        .SelectMany(n => cat.GetCounters(n))
-                        .Where(c => c.CounterName == "Utilization Percentage")
-                        .ToList();
-                    foreach (var c in _gpuCounters) { try { c.NextValue(); } catch { } }
-                    return; // first sample is meaningless
-                }
-                float total = 0;
-                foreach (var c in _gpuCounters) { try { total += c.NextValue(); } catch { } }
-                _cachedGpu = Math.Min(100, total);
+                _gpuEngineCategory ??= new PerformanceCounterCategory("GPU Engine");
 
-                var memCat = new PerformanceCounterCategory("GPU Adapter Memory");
-                float vram = 0;
-                foreach (var inst in memCat.GetInstanceNames())
+                // Instances come and go with every process that touches the GPU.
+                // Enumerating once meant a game started after the bar did had no
+                // counter at all, so its load never appeared.
+                var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var instance in _gpuEngineCategory.GetInstanceNames())
                 {
-                    using var c = new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", inst, true);
-                    vram += c.NextValue();
+                    if (!instance.Contains("engtype_3D", StringComparison.OrdinalIgnoreCase)) continue;
+                    live.Add(instance);
+                    if (_gpuEngines.ContainsKey(instance)) continue;
+
+                    try
+                    {
+                        var counter = new PerformanceCounter("GPU Engine", "Utilization Percentage", instance, true);
+                        counter.NextValue();       // first sample of a new counter is always 0
+                        _gpuEngines[instance] = counter;
+                    }
+                    catch { }
                 }
+
+                // Release the counters of engines that no longer exist, so a long
+                // session does not accumulate a handle per process that ever ran.
+                foreach (var dead in _gpuEngines.Keys.Where(k => !live.Contains(k)).ToList())
+                {
+                    try { _gpuEngines[dead].Dispose(); } catch { }
+                    _gpuEngines.Remove(dead);
+                }
+
+                if (!_gpuReady)
+                {
+                    // Everything was just primed; the next sample carries a rate.
+                    if (_gpuEngines.Count > 0) _gpuReady = true;
+                }
+                else if (_gpuEngines.Count == 0)
+                {
+                    // Every 3D engine is gone (the game it belonged to closed), so
+                    // report idle instead of pinning the last reading to the bar.
+                    _cachedGpu = 0;
+                }
+                else
+                {
+                    float total = 0;
+                    foreach (var counter in _gpuEngines.Values)
+                    {
+                        try { total += counter.NextValue(); } catch { }
+                    }
+                    _cachedGpu = Math.Min(100, total);
+                }
+
+                // Adapter memory counters are stable; rebuilding them every five
+                // seconds created and disposed dozens of handles for no new data.
+                _gpuMemoryCategory ??= new PerformanceCounterCategory("GPU Adapter Memory");
+                if (_vramCounters == null || (DateTime.UtcNow - _lastVramRefresh).TotalSeconds >= 30)
+                {
+                    _lastVramRefresh = DateTime.UtcNow;
+                    if (_vramCounters != null)
+                        foreach (var c in _vramCounters) { try { c.Dispose(); } catch { } }
+
+                    _vramCounters = new List<PerformanceCounter>();
+                    foreach (var instance in _gpuMemoryCategory.GetInstanceNames())
+                    {
+                        try { _vramCounters.Add(new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", instance, true)); }
+                        catch { }
+                    }
+                }
+
+                float vram = 0;
+                foreach (var c in _vramCounters) { try { vram += c.NextValue(); } catch { } }
                 _cachedVram = vram / (1024f * 1024f);
             }
             catch
             {
                 _cachedGpu = -1; _cachedVram = -1;
-                _gpuCounters ??= new List<PerformanceCounter>();
             }
         }
 
@@ -302,7 +352,10 @@ namespace WorkspaceOS.Core.Metrics
         public void Dispose()
         {
             _cpu?.Dispose(); _diskRead?.Dispose(); _diskWrite?.Dispose();
-            if (_gpuCounters != null) foreach (var c in _gpuCounters) c.Dispose();
+            foreach (var c in _gpuEngines.Values) { try { c.Dispose(); } catch { } }
+            _gpuEngines.Clear();
+            if (_vramCounters != null)
+                foreach (var c in _vramCounters) { try { c.Dispose(); } catch { } }
         }
     }
 }

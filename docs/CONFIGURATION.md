@@ -188,7 +188,6 @@ Format: modifiers `Win`, `Ctrl`, `Alt`, `Shift` joined with `+`, ending in a key
 | `CenterWindow` | `Win+C` | center on the monitor |
 | `FullscreenWindow` | `Win+F` | borderless fullscreen toggle |
 | `MoveWindowToMonitorLeft` … `Down` | `Win+Shift+←/→/↑/↓` | move the window to the monitor in that direction |
-| `FocusMode` | `Win+F1` | focus session |
 | `Launcher` | `Alt+Space` | command palette (`LauncherAlt` is an optional second chord, empty by default) |
 | `StartMenu` | `Win+Space` | the native Start menu |
 | `ClipboardManager` | `Win+V` | clipboard history |
@@ -249,20 +248,26 @@ a key that reached Explorer instead is visible as a gap.
 
 ### Top bar
 ```json
-"Bar": { "Modules": ["CPU","RAM","GPU","Disk","NetUp","NetDown","Battery","Volume"], "RefreshMs": 2000, "ShowSeconds": false }
+"Bar": { "Modules": ["CPU","RAM","GPU","Disk","NetUp","NetDown","Battery","Volume"], "RefreshMs": 2000, "ShowSeconds": false, "Use24Hour": false }
 ```
-Modules render right-to-left in the listed order; remove entries to hide them.
+
+`Modules` is the right dock of the Full, Fit, Dock and Notch forms, drawn left to
+right in the listed order with `Quick` always last, beside the control centre;
+remove an entry to hide it. The Shibumi form ignores this list — there the
+widgets are the plugin suite's and `Bar.Shibumi.Sections` places them. Either way
+a module the machine has no sensor for is skipped instead of drawn empty. The
+tokens are `CPU`, `RAM`, `GPU`, `Disk`, `Temp`, `Net`, `NetUp`, `NetDown`,
+`Battery`, `Volume`, `Brightness`, `Power`, `Bluetooth`, `Quick`, `Status`,
+`Update`.
+
+A bar narrower than 1700 DIP (a 1920 px screen at 125% scaling) keeps only the
+headline widgets, but a widget placed by hand on the Shibumi page always keeps
+its side.
 
 ### System monitor
 ```json
 "Monitor": { "RefreshMs": 1500, "ProcessCount": 12 }
 ```
-
-### Focus Mode
-```json
-"Focus": { "PresetMinutes": [15,25,45,60], "BlockedApps": ["discord.exe","steam.exe"], "LastDurationMinutes": 25 }
-```
-Opening (or focusing a new window of) any blocked app during a session fails it immediately.
 
 ## Data files
 
@@ -271,7 +276,6 @@ Opening (or focusing a new window of) any blocked app during a session fails it 
 | `config.json` | all settings |
 | `workspaceos.ahk` | generated AutoHotkey v2 script (regenerated from your bindings; do not edit) |
 | `workspaceos.log` | log (Settings → Advanced → Open log) |
-| `focus-history.json` | focus session history |
 | `clipboard.json` | clipboard history |
 
 ## Shibumi bar form

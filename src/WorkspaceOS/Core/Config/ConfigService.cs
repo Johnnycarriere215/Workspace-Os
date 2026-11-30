@@ -139,6 +139,11 @@ namespace WorkspaceOS.Core.Config
             if (Config.Hotkeys.Bindings.Remove("Screenshot"))
                 Log("Hotkeys: removed the screenshot binding; Win+Shift+S is Snipping Tool again.");
 
+            // Focus Mode is gone. Drop its binding so the chord is free instead of
+            // being claimed by an action that no longer exists.
+            if (Config.Hotkeys.Bindings.Remove("FocusMode"))
+                Log("Hotkeys: removed the Focus Mode binding; Win+F1 is unbound again.");
+
             if (System.OperatingSystem.IsWindows())
             {
                 // Tiling was removed from the Windows app. Delete its old

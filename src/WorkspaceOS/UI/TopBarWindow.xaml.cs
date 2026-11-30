@@ -932,6 +932,7 @@ namespace WorkspaceOS.UI
                 chip.SetProgress?.Invoke(chip.Name switch
                 {
                     "CPU" => Math.Clamp(s.CpuPercent / 100.0, 0, 1),
+                    "GPU" => Math.Clamp(s.GpuPercent / 100.0, 0, 1),
                     "RAM" => Math.Clamp(s.RamPercent / 100.0, 0, 1),
                     "Volume" => Math.Clamp(s.VolumePercent / 100.0, 0, 1),
                     "Battery" => Math.Clamp(s.BatteryPercent / 100.0, 0, 1),
@@ -970,6 +971,9 @@ namespace WorkspaceOS.UI
         /// </summary>
         private List<string> EffectiveModules(string section)
         {
+            // Width is in DIPs, so a 1920 px bar at 125% scaling (1536 DIPs) is
+            // "narrow" here, which is why a widget moved to the left side used to
+            // vanish: the compact set only kept Volume/CPU/RAM.
             _compact = ActualWidth > 0 && ActualWidth < 1700;
 
             List<string> modules;
@@ -990,6 +994,17 @@ namespace WorkspaceOS.UI
                 // Bar.Modules entries (NetUp/NetDown, …) would duplicate a suite
                 // widget as a bare arrow, so they are only used by the other forms.
 
+                // V1 reading order, so a pill moved onto the left island from
+                // another group (GPU, say) lands where it reads, not at the tail.
+                if (section == "left")
+                    modules = modules
+                        .OrderBy(m =>
+                        {
+                            int i = Array.FindIndex(LeftOrder,
+                                k => string.Equals(k, m, StringComparison.OrdinalIgnoreCase));
+                            return i < 0 ? int.MaxValue : i;
+                        })
+                        .ToList();
             }
             else
             {
@@ -1000,11 +1015,40 @@ namespace WorkspaceOS.UI
             if (!_compact) return modules;
 
             var priority = section == "left"
-                ? new[] { "Volume", "CPU", "RAM", "Bluetooth", "Status" }
-                : new[] { "Net", "Battery", "Quick", "Bluetooth", "Power", "Brightness", "GPU", "Disk", "Temp" };
+                ? new[] { "Volume", "CPU", "RAM", "GPU", "Bluetooth", "Status" }
+                : new[] { "Net", "Battery", "GPU", "Quick", "Bluetooth", "Power", "Brightness", "Disk", "Temp" };
             var keep = priority.Take(section == "left" ? 3 : 6).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // A widget placed by hand outranks the heuristic: the user said where
+            // it goes, so a narrow bar trims something else instead of dropping it.
+            keep.UnionWith(PinnedKeys(section));
             var filtered = modules.Where(m => keep.Contains(m)).ToList();
             return filtered.Count > 0 ? filtered : modules;
+        }
+
+        /// <summary>
+        /// Reading order of the left island: memory and CPU first, the GPU reading
+        /// straight after CPU, audio next, AI usage last.
+        /// </summary>
+        private static readonly string[] LeftOrder =
+        {
+            "Status", "RAM", "CPU", "GPU", "Volume", "AI",
+            "Disk", "Temp", "Net", "Battery", "Brightness", "Power", "Bluetooth", "Quick"
+        };
+
+        /// <summary>Bar keys the user placed explicitly on a section (Shibumi page).</summary>
+        private static HashSet<string> PinnedKeys(string section)
+        {
+            var pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var sections = App.Configs.Config.Bar.Shibumi?.Sections;
+            if (sections == null) return pinned;
+
+            foreach (var entry in sections)
+            {
+                if (!string.Equals((entry.Value ?? "").Trim(), section, StringComparison.OrdinalIgnoreCase)) continue;
+                var plugin = ShibumiSuite.Find(entry.Key);
+                pinned.Add(!string.IsNullOrEmpty(plugin?.Key) ? plugin.Key : entry.Key);
+            }
+            return pinned;
         }
 
         /// <summary>Eases each module value toward its new reading (~0.5 s).</summary>
@@ -1197,6 +1241,7 @@ namespace WorkspaceOS.UI
                 switch (name)
                 {
                     case "CPU":
+                    case "GPU":
                         visual = BuildSparkline(tokens, 24, 9, out setProgress);
                         break;
                     case "RAM":
@@ -1715,7 +1760,15 @@ namespace WorkspaceOS.UI
             var font = UiTheme.ResolveFont(a.FontFamily);
             MenuHost.Children.Clear();
 
-            MenuHost.Children.Add(MenuHeading("BAR FORM", font, a, () => App.SetBarProfile("Full")));
+            MenuHost.Children.Add(MenuHeading("BAR FORM", font, a, () =>
+            {
+                // "next ›" must cycle the way the theme heading does, not jump to
+                // Full from every form.
+                var order = new[] { "Shibumi", "Full", "Fit", "Dock", "Notch" };
+                int i = Array.FindIndex(order, p => string.Equals(cfg.Bar.Profile, p, StringComparison.OrdinalIgnoreCase));
+                App.SetBarProfile(order[(i + 1) % order.Length]);
+                BuildMenu();
+            }));
             var forms = new WrapPanel { Margin = new Thickness(0, 2, 0, 8) };
             // Shibumi first: it is the default form and the one this port is about.
             foreach (var profile in new[] { "Shibumi", "Full", "Fit", "Dock", "Notch" })

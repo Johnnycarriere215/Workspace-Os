@@ -49,7 +49,7 @@
 - **System monitor dashboard** — CPU, memory, GPU/VRAM, disk space & speed, network, top processes
 - **Window rules** — auto-assign apps to workspaces
 - **Window commands** — `Win+W` close, `Win+M` maximize, `Win+Shift+M` restore, `Win+C` center, `Win+F` fullscreen, `Win+Shift+Arrow` move across monitors
-- **Focus Mode** (`Win+F1`), **Launcher** (`Alt+Space`), **Clipboard manager** (`Win+V`). `Win+Shift+S` is deliberately left to the native Snipping Tool
+- **Launcher** (`Alt+Space`), **Clipboard manager** (`Win+V`). `Win+Shift+S` is deliberately left to the native Snipping Tool
 - **Everything configurable** — colors, fonts, hotkeys, workspace rules; JSON config with export/import
 
 ## Install
@@ -343,7 +343,6 @@ Every binding is editable in **Settings → Hotkeys** and stored in `Hotkeys.Bin
 | `Win+V` | WorkspaceOS clipboard history |
 | `Win+S` | Show or hide the scratchpad window |
 | `Ctrl+Win+S` | Send the focused window to the scratchpad (or take the focused scratchpad window back out) |
-| `Win+F1` | Focus Mode |
 
 ### Windows shortcuts this shell takes over
 

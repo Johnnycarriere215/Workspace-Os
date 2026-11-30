@@ -115,7 +115,6 @@ namespace WorkspaceOS.Core.Workspaces
                 if (_ruleApplied.Contains(hwnd) || !WindowTracker.IsManageable(hwnd)) return;
                 var info = WindowTracker.GetInfo(hwnd);
                 ApplyRules(info);
-                App.FocusServiceInstance?.OnWindowShown(info);
             }
         }
 

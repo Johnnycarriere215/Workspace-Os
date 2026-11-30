@@ -10,7 +10,6 @@ using WorkspaceOS.Core.AutoHotkey;
 using WorkspaceOS.Core.Cava;
 using WorkspaceOS.Core.Clip;
 using WorkspaceOS.Core.Config;
-using WorkspaceOS.Core.Focus;
 using WorkspaceOS.Core.Hotkeys;
 using WorkspaceOS.Core.Ipc;
 using WorkspaceOS.Core.Metrics;
@@ -32,7 +31,6 @@ namespace WorkspaceOS
         public static HotkeyManager Hotkeys { get; private set; }
         public static WorkspaceManager Workspaces { get; private set; }
         public static MetricsService Metrics { get; private set; }
-        public static FocusService FocusServiceInstance { get; private set; }
         public static ClipboardService ClipboardHistory { get; private set; }
         public static LauncherIndex Launcher { get; private set; }
         public static WindowLaunchService WindowLauncher { get; private set; }
@@ -41,7 +39,6 @@ namespace WorkspaceOS
 
         public static BarManager Bars { get; private set; }
         public static CavaService Cava { get; private set; }
-        private FocusWindow _focusWindow;
         private HoverFocusService _hoverFocus;
         private ScratchpadService _scratchpad;
         private LauncherWindow _launcherWindow;
@@ -70,8 +67,6 @@ namespace WorkspaceOS
 
             Metrics = new MetricsService();
             Metrics.Initialize();
-
-            FocusServiceInstance = new FocusService(Configs);
 
             Workspaces = new WorkspaceManager(Configs);
             Workspaces.Initialize();
@@ -176,7 +171,6 @@ namespace WorkspaceOS
             Hotkeys.RegisterAction("RestoreWindow", WindowCommands.Restore);
             Hotkeys.RegisterAction("CenterWindow", WindowCommands.Center);
             Hotkeys.RegisterAction("FullscreenWindow", WindowCommands.ToggleFullscreen);
-            Hotkeys.RegisterAction("FocusMode", ToggleFocusWindow);
             Hotkeys.RegisterAction("Launcher", ShowLauncher);
             Hotkeys.RegisterAction("LauncherAlt", ShowLauncher);
             Hotkeys.RegisterAction("StartMenu", StartMenuService.Open);
@@ -373,7 +367,6 @@ namespace WorkspaceOS
 
             Add("Open Settings", "WorkspaceOS", () => SettingsWindow.ShowSettings());
             Add("Open Task Manager", "Windows", () => MonitorWindow.OpenTaskManager());
-            Add("Start Focus Mode", "WorkspaceOS", ToggleFocusWindow);
             Add("Clipboard History", "WorkspaceOS", ShowClipboard);
             for (int i = 1; i <= 4; i++)
             {
@@ -383,27 +376,6 @@ namespace WorkspaceOS
             }
             Add("Pin window to all workspaces", "Workspace command", () => Workspaces.SendForegroundToWorkspace(0));
             Add("Exit WorkspaceOS", "WorkspaceOS", ExitApp);
-        }
-
-        public void ToggleFocusWindow()
-        {
-            if (_focusWindow == null || !_focusWindow.IsLoaded)
-            {
-                _focusWindow = new FocusWindow();
-                _focusWindow.Show();
-                _focusWindow.Activate();
-                PinToAllDesktops(_focusWindow);
-            }
-            else if (_focusWindow.IsVisible && FocusServiceInstance.State != Core.Focus.FocusState.Running)
-            {
-                _focusWindow.Close();
-                _focusWindow = null;
-            }
-            else
-            {
-                _focusWindow.Show();
-                _focusWindow.Activate();
-            }
         }
 
         private void ShowLauncher()

@@ -34,11 +34,11 @@ namespace WorkspaceOS.UI
         private ComboBox _taskbarMode;
         private Slider _taskbarOpacity;
         private TextBlock _taskbarStatus;
-        private TextBox _modulesBox, _barRefreshBox, _monitorRefreshBox, _presetsBox, _blockedBox,
+        private TextBox _modulesBox, _barRefreshBox, _monitorRefreshBox,
                         _workspaceCountBox, _workspaceSlotsBox;
         private Slider _barHeightSlider, _iconWidthSlider;
         private TextBlock _rulesEmpty;
-        private CheckBox _startupCheck, _maximizeNewCheck, _hideBarInFullscreenCheck, _hoverFocusCheck, _secondsCheck;
+        private CheckBox _startupCheck, _maximizeNewCheck, _hideBarInFullscreenCheck, _hoverFocusCheck, _secondsCheck, _use24Check;
         private StackPanel _updateHost;
         private ComboBox _iconCombo;
         private TextBox _iconPathBox;
@@ -87,7 +87,6 @@ namespace WorkspaceOS.UI
             BuildRules();
             BuildHotkeys();
             BuildBar();
-            BuildFocus();
             BuildAdvanced();
 
             // The Advanced tab is the verification surface for the hotkey bridge:
@@ -1159,7 +1158,7 @@ namespace WorkspaceOS.UI
 
         private void BuildHotkeys()
         {
-            HotkeysPanel.Children.Add(Section("HOTKEYS — format: Win+Shift+M, Alt+Space, Win+F1. Clear to disable."));
+            HotkeysPanel.Children.Add(Section("HOTKEYS — format: Win+Shift+M, Alt+Space, Ctrl+Win+A. Clear to disable."));
             foreach (var kv in App.Configs.Config.Hotkeys.Bindings.OrderBy(k => k.Key))
             {
                 if (HotkeyConfig.IsTilingAction(kv.Key)) continue;
@@ -1183,25 +1182,28 @@ namespace WorkspaceOS.UI
         private void BuildBar()
         {
             var bar = App.Configs.Config.Bar;
-            BarPanel.Children.Add(Section("MODULES (comma separated, in order)"));
-            BarPanel.Children.Add(Label("Available: CPU, RAM, GPU, Disk, NetUp, NetDown, Battery, Volume"));
+
+            BarPanel.Children.Add(Section("BAR FORM — CHOSEN FROM THE LOGO MENU AT THE BAR'S LEFT EDGE"));
+            Hint(BarPanel,
+                "Shibumi, Full, Fit, Dock and Notch reserve the same strip and hold the same parts: logo, workspace slots, " +
+                "left widgets, the clock with cava beside it, right widgets, and the control centre. The menu's BAR FORM row switches form.");
+            Hint(BarPanel,
+                "In the Shibumi form the widgets are the plugin suite's — which side, which order and visible or hidden all live " +
+                "in Settings → Shibumi → Open the Shibumi shell page. The module list below is the right-hand side of the other four forms.");
+
+            BarPanel.Children.Add(Section("MODULES FOR THE FULL, FIT, DOCK AND NOTCH FORMS (comma separated, in order)"));
+            BarPanel.Children.Add(Label("CPU, RAM, GPU, Disk, Temp, Net, NetUp, NetDown, Battery, Volume, Brightness, Power, Bluetooth, Quick, Status, Update"));
             _modulesBox = Field(BarPanel, "Modules", string.Join(", ", bar.Modules), 470);
-            BarPanel.Children.Add(Section("REFRESH"));
+            Hint(BarPanel,
+                "A module with no sensor on this machine is skipped rather than drawn empty: no battery, no BAT chip. " +
+                "Net is the interface name with both rates in its tooltip; NetUp and NetDown are the bare arrows.");
+
+            BarPanel.Children.Add(Section("CLOCK AND REFRESH"));
+            _secondsCheck = Check(BarPanel, "Show seconds in the clock", bar.ShowSeconds);
+            _use24Check = Check(BarPanel, "24-hour clock", bar.Use24Hour);
             _barRefreshBox = Field(BarPanel, "Bar refresh (ms)", bar.RefreshMs.ToString(), 80);
             _monitorRefreshBox = Field(BarPanel, "System monitor refresh (ms)", App.Configs.Config.Monitor.RefreshMs.ToString(), 80);
-            _secondsCheck = Check(BarPanel, "Show seconds in clock", bar.ShowSeconds);
-        }
-
-        // ---------- Focus ----------
-
-        private void BuildFocus()
-        {
-            var f = App.Configs.Config.Focus;
-            FocusPanel.Children.Add(Section("TIMERS"));
-            _presetsBox = Field(FocusPanel, "Preset minutes (comma sep.)", string.Join(", ", f.PresetMinutes));
-            FocusPanel.Children.Add(Section("BLOCKED APPLICATIONS (process names, comma sep.)"));
-            _blockedBox = Field(FocusPanel, "Blocked apps", string.Join(", ", f.BlockedApps), 380);
-            Hint(FocusPanel, "Opening any of these during a focus session fails it immediately.");
+            Hint(BarPanel, "The bar will not refresh faster than 500 ms however low the value is; the system monitor keeps its own rate.");
         }
 
         // ---------- Advanced ----------
@@ -1443,12 +1445,7 @@ namespace WorkspaceOS.UI
             if (int.TryParse(_barRefreshBox.Text.Trim(), out int br) && br >= 250) cfg.Bar.RefreshMs = br;
             if (int.TryParse(_monitorRefreshBox.Text.Trim(), out int mr) && mr >= 250) cfg.Monitor.RefreshMs = mr;
             cfg.Bar.ShowSeconds = _secondsCheck.IsChecked == true;
-
-            // focus
-            cfg.Focus.PresetMinutes = _presetsBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(s => int.TryParse(s, out int v) ? v : 0).Where(v => v > 0).ToList();
-            if (cfg.Focus.PresetMinutes.Count == 0) cfg.Focus.PresetMinutes = new List<int> { 15, 25, 45, 60 };
-            cfg.Focus.BlockedApps = _blockedBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            cfg.Bar.Use24Hour = _use24Check.IsChecked == true;
 
             // Windows taskbar surface
             if (_taskbarCheck != null) cfg.Taskbar.EnableAppearance = _taskbarCheck.IsChecked == true;
@@ -1496,9 +1493,12 @@ namespace WorkspaceOS.UI
                 $"{ShibumiSuite.Count} plugin manifests ported from Shibumi-Shell " +
                 $"{ShibumiSuite.Find("hancore.shibumi.bar")?.Version ?? "0.2.5"}, bound to Windows backends."));
             Hint(ShibumiPanel,
-                "G1–G7 live on the left island, G8 in the centre, G9–G18 on the right. " +
-                "The page below moves any widget between sections or hides it, and " +
-                "sets the bar geometry, frost, borders and panel shadow.");
+                "Left island: status, memory, CPU, audio and AI usage (G3–G7). Centre: the clock, now-playing and " +
+                "cava (G8, G9). Right: quick access through storage (G10–G18), the update chip, then the control " +
+                "centre (G1); workspaces (G2) sit beside the logo. On the shell page each plugin's pill cycles " +
+                "left → centre → right → hidden, and the bar height, pill geometry, frost, borders, panel shadow " +
+                "and workspace markers are set there too. A widget placed by hand keeps its side even when the " +
+                "bar is too narrow for every widget.");
 
             var open = new Button
             {
